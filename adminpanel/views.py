@@ -73,12 +73,18 @@ class FileApprovalActionView(LoginRequiredMixin, View):
             file_instance.status = 'approved'
             if project_instance:
                 project_instance.status = 'approved'
+            file_instance.vm.status = 'allocated'
+            file_instance.vm.save()
             messages.success(request, f"File {file_instance.file_name} approved.")
             ActivityLog.objects.create(user=request.user, action=f"Approved file: {file_instance.file_name} for {file_instance.user.email}")
         elif action == 'reject':
             file_instance.status = 'rejected'
             if project_instance:
                 project_instance.status = 'rejected'
+            # Check if there are any approved projects on this VM
+            if not Project.objects.filter(vm_assigned=file_instance.vm, status='approved').exists():
+                file_instance.vm.status = 'available'
+                file_instance.vm.save()
             messages.warning(request, f"File {file_instance.file_name} rejected.")
             ActivityLog.objects.create(user=request.user, action=f"Rejected file: {file_instance.file_name} for {file_instance.user.email}")
         
